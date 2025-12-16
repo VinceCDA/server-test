@@ -1,0 +1,50 @@
+services:
+    database:
+        image: 'mysql:8.4'
+        container_name: entreprise
+        healthcheck:
+            test: [ "CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "${MYSQL_USER:-user}", "-p${MYSQL_PASSWORD:-pass}" ]
+            interval: 5s
+            retries: 5
+            start_period: 60s
+            timeout: 10s
+        environment:
+            MYSQL_DATABASE: ${MYSQL_DATABASE}
+            MYSQL_USER: ${MYSQL_USER}
+            MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+            MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+        ports:
+            # To allow the host machine to access the ports below, modify the lines below.
+            # For example, to allow the host to connect to port 3306 on the container, you would change
+            # "3306" to "3306:3306". Where the first port is exposed to the host and the second is the container port.
+            # See https://docs.docker.com/compose/compose-file/compose-file-v3/#ports for more information.
+            - "${MYSQL_PORT}:3306"
+        command: >
+            --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_ai_ci
+        volumes:
+            - mysqldata:/var/lib:mysql
+            - ./sql/init:/docker-entrypoint-initdb.d/:ro
+    adminer:
+        image: adminer:4
+        container_name: adminer_app
+        depends_on:
+            database:
+                condition: service_healthy
+        ports:
+            - '8081:8080'
+        environment:
+            ADMINER_DEFAULT_SERVER: database
+        restart: always
+    flyway:
+        image: flyway/flyway
+        container_name: flyway_app
+        environment:
+            FLYWAY_DEFAULT_SCHEMA: ${MYSQL_DATABASE}
+        command: -url=jdbc:mysql://database/${MYSQL_DATABASE} -user=${MYSQL_USER} -password=${MYSQL_PASSWORD} -connectRetries=60 migrate
+        volumes:
+            - ./sql/migrations:/flyway/sql:ro
+        depends_on:
+            database:
+                condition: service_healthy
+volumes:
+    mysqldata:

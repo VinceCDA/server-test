@@ -1,0 +1,6 @@
+USE app_entreprise;
+
+CREATE TABLE IF NOT EXISTS services (
+    id_services INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    label VARCHAR(20)
+) ENGINE = INNODB;
